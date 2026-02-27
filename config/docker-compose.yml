@@ -1,0 +1,43 @@
+services:
+
+  cassandra:
+    build: ./docker/cassandra
+    container_name: cassandra_routier
+    ports:
+      - "9042:9042"
+    networks:
+      - routier_net
+
+  redis:
+    image: redis:7
+    container_name: redis_routier
+    ports:
+      - "6379:6379"
+    networks:
+      - routier_net
+
+  neo4j:
+    build: ./docker/neo4j
+    container_name: neo4j_routier
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    networks:
+      - routier_net
+
+  django:
+    build: ./docker/django
+    container_name: django_routier
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - cassandra
+      - redis
+      - neo4j
+    networks:
+      - routier_net
+
+networks:
+  routier_net:
