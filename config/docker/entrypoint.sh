@@ -1,19 +1,21 @@
 #!/bin/sh
+set -e
 
-echo " Attente Cassandra..."
-sleep 25
+echo "⏳ Attente Cassandra (30s)..."
+sleep 30
 
-echo " Attente Neo4j..."
+echo "⏳ Attente Neo4j (15s)..."
 sleep 15
 
-echo " Initialisation Cassandra"
-cqlsh cassandra_routier -f db/init.cql
+echo "🔧 Initialisation Cassandra..."
+python -c "from bases.cassandra.init import init_cassandra; init_cassandra()"
 
-echo " Initialisation Neo4j"
-cypher-shell -a bolt://neo4j_routier:7687 -u neo4j -p password -f db/init.cypher
+echo "🔧 Initialisation Neo4j..."
+python -c "from bases.neo4j.init import init_neo4j; init_neo4j()"
 
-echo " Simulation données"
+echo "📊 Simulation de données..."
 python services/ingestion/simulation_conduite.py
 
-echo " Démarrage Django"
+echo "🚀 Démarrage Django..."
+python manage.py migrate --run-syncdb
 python manage.py runserver 0.0.0.0:8000

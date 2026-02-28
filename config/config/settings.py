@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-q1ur1#$kg2u5!hjbxo7=kz+b9#!q0)t!i63**9nir+%$vadw&w
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -37,7 +37,37 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Third-party
+    'rest_framework',
+    # Apps métier
+    'conducteurs',
+    'dynamique_conduite',
+    'environnement_routier',
+    'etat_emotionnel',
+    'risque_recommandation',
+    'systeme_ia',
 ]
+
+# ── Django REST Framework ──
+REST_FRAMEWORK = {
+    'DEFAULT_RENDERER_CLASSES': [
+        'rest_framework.renderers.JSONRenderer',
+        'rest_framework.renderers.BrowsableAPIRenderer',
+    ],
+}
+
+# ── Connexions NoSQL (utilisées par les clients dans bases/) ──
+import os
+
+CASSANDRA_HOST = os.getenv('CASSANDRA_HOST', 'cassandra')
+CASSANDRA_KEYSPACE = 'systeme_routier'
+
+NEO4J_URI = os.getenv('NEO4J_URI', 'bolt://neo4j:7687')
+NEO4J_USER = os.getenv('NEO4J_USER', 'neo4j')
+NEO4J_PASSWORD = os.getenv('NEO4J_PASSWORD', 'password')
+
+REDIS_HOST = os.getenv('REDIS_HOST', 'redis')
+REDIS_PORT = int(os.getenv('REDIS_PORT', 6379))
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

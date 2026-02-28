@@ -2,14 +2,12 @@ FROM python:3.12
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-
-COPY . .
-
-CMD ["python","manage.py","runserver","0.0.0.0:8000"]
+COPY docker/django/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
+
+COPY . .
 
 ENTRYPOINT ["/entrypoint.sh"]

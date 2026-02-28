@@ -1,6 +1,11 @@
+import os
 from neo4j import GraphDatabase
 
-driver = GraphDatabase.driver(
-    "bolt://neo4j:7687",
-    auth=("neo4j","password")
-)
+NEO4J_URI = os.getenv('NEO4J_URI', 'bolt://neo4j:7687')
+NEO4J_USER = os.getenv('NEO4J_USER', 'neo4j')
+NEO4J_PASSWORD = os.getenv('NEO4J_PASSWORD', 'password')
+
+
+def get_driver():
+    """Retourne un driver Neo4j."""
+    return GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD))

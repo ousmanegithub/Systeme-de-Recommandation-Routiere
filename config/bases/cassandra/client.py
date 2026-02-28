@@ -1,4 +1,13 @@
+import os
 from cassandra.cluster import Cluster
 
-cluster = Cluster(["127.0.0.1"])
-session = cluster.connect()
+CASSANDRA_HOST = os.getenv('CASSANDRA_HOST', 'cassandra')
+KEYSPACE = 'systeme_routier'
+
+
+def get_session():
+    """Retourne une session Cassandra connectée au keyspace."""
+    cluster = Cluster([CASSANDRA_HOST])
+    session = cluster.connect()
+    session.set_keyspace(KEYSPACE)
+    return session

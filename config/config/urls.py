@@ -1,22 +1,37 @@
 """
-URL configuration for config project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+URL configuration for config project — Système de Recommandation Routière.
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
+
+@api_view(['GET'])
+def api_root(request):
+    """Point d'entrée de l'API."""
+    return Response({
+        "projet": "Système Intelligent de Recommandation Routière",
+        "version": "1.0",
+        "endpoints": {
+            "conducteurs": "/api/conducteurs/",
+            "dynamique_conduite": "/api/conduite/",
+            "environnement": "/api/environnement/",
+            "etat_emotionnel": "/api/emotion/",
+            "risque_recommandation": "/api/risque/",
+            "systeme_ia": "/api/ia/",
+            "admin": "/admin/",
+        }
+    })
+
 
 urlpatterns = [
+    path('', api_root, name='api-root'),
     path('admin/', admin.site.urls),
+    path('api/conducteurs/', include('conducteurs.urls')),
+    path('api/conduite/', include('dynamique_conduite.urls')),
+    path('api/environnement/', include('environnement_routier.urls')),
+    path('api/emotion/', include('etat_emotionnel.urls')),
+    path('api/risque/', include('risque_recommandation.urls')),
+    path('api/ia/', include('systeme_ia.urls')),
 ]
