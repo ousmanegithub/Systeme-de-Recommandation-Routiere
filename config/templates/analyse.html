@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+
+{% block title %}Analyse IA — Système Routier IA{% endblock %}
+{% block page_title %}<i class="bi bi-graph-up me-2 text-gradient"></i>Analyse IA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .analyse-card {
+        border: 1.5px solid var(--border);
+        border-radius: var(--card-radius);
+        background: var(--surface);
+        overflow: hidden;
+        transition: all .3s cubic-bezier(.4,0,.2,1);
+    }
+    .analyse-card:hover {
+        border-color: var(--primary-light);
+        box-shadow: 0 8px 32px rgba(99,102,241,.1);
+        transform: translateY(-2px);
+    }
+    .analyse-card .card-accent {
+        height: 4px;
+    }
+    .analyse-card .card-icon {
+        width: 48px; height: 48px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: .75rem;
+    }
+    .result-box {
+        border: 1.5px solid var(--border);
+        border-radius: .75rem;
+        padding: 1rem;
+        margin-top: .75rem;
+        animation: fadeUp .4s cubic-bezier(.4,0,.2,1) both;
+    }
+    .result-box .score-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: .5rem;
+    }
+    .result-box .score-header .label { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+    .result-box .score-header .value { font-size: 1.1rem; font-weight: 800; }
+    .result-box .score-bar {
+        height: 8px;
+        border-radius: 50px;
+        background: #f1f5f9;
+        overflow: hidden;
+        margin-bottom: .75rem;
+    }
+    .result-box .score-bar-fill {
+        height: 100%;
+        border-radius: 50px;
+        transition: width .8s cubic-bezier(.4,0,.2,1);
+    }
+    .detail-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        padding: .25rem .65rem;
+        border-radius: .5rem;
+        font-size: .75rem;
+        font-weight: 600;
+        margin: .15rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Analyse comportementale -->
+    <div class="col-md-4">
+        <div class="analyse-card h-100">
+            <div class="card-accent" style="background:linear-gradient(90deg,var(--primary),var(--primary-light));"></div>
+            <div class="p-4">
+                <div class="card-icon" style="background:linear-gradient(135deg,rgba(99,102,241,.15),rgba(99,102,241,.05));color:var(--primary);">
+                    <i class="bi bi-car-front-fill"></i>
+                </div>
+                <h6 class="fw-bold mb-1">Comportement</h6>
+                <p class="text-muted" style="font-size:.82rem;">Analyse des micro-événements de conduite (freinages, accélérations, distractions)</p>
+                <button class="btn btn-primary w-100" onclick="analyser('comportement')">
+                    <i class="bi bi-play-fill me-1"></i>Analyser
+                </button>
+                <div id="result-comportement"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analyse émotionnelle -->
+    <div class="col-md-4">
+        <div class="analyse-card h-100">
+            <div class="card-accent" style="background:linear-gradient(90deg,var(--warning),#fbbf24);"></div>
+            <div class="p-4">
+                <div class="card-icon" style="background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(245,158,11,.05));color:var(--warning);">
+                    <i class="bi bi-emoji-neutral-fill"></i>
+                </div>
+                <h6 class="fw-bold mb-1">Sentiment</h6>
+                <p class="text-muted" style="font-size:.82rem;">Analyse de l'état émotionnel (stress, vigilance, fatigue, frustration)</p>
+                <button class="btn btn-outline-secondary w-100" style="border-color:var(--warning);color:var(--warning);" onclick="analyser('sentiment')"
+                    onmouseover="this.style.background='var(--warning)';this.style.color='#fff';"
+                    onmouseout="this.style.background='transparent';this.style.color='var(--warning)';">
+                    <i class="bi bi-play-fill me-1"></i>Analyser
+                </button>
+                <div id="result-sentiment"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analyse environnementale -->
+    <div class="col-md-4">
+        <div class="analyse-card h-100">
+            <div class="card-accent" style="background:linear-gradient(90deg,var(--accent),var(--accent-light));"></div>
+            <div class="p-4">
+                <div class="card-icon" style="background:linear-gradient(135deg,rgba(6,182,212,.15),rgba(6,182,212,.05));color:var(--accent);">
+                    <i class="bi bi-cloud-rain-fill"></i>
+                </div>
+                <h6 class="fw-bold mb-1">Environnement</h6>
+                <p class="text-muted" style="font-size:.82rem;">Analyse des conditions routières (météo, trafic, visibilité, type de route)</p>
+                <button class="btn btn-outline-secondary w-100" style="border-color:var(--accent);color:var(--accent);" onclick="analyser('environnement')"
+                    onmouseover="this.style.background='var(--accent)';this.style.color='#fff';"
+                    onmouseout="this.style.background='transparent';this.style.color='var(--accent)';">
+                    <i class="bi bi-play-fill me-1"></i>Analyser
+                </button>
+                <div id="result-environnement"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Comparaison graphique -->
+<div class="row g-4 mt-2">
+    <div class="col-md-6">
+        <div class="card glow-box">
+            <div class="card-header border-0 bg-transparent d-flex align-items-center gap-2">
+                <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,rgba(99,102,241,.15),rgba(99,102,241,.05));display:flex;align-items:center;justify-content:center;">
+                    <i class="bi bi-bar-chart-fill" style="color:var(--primary);font-size:.85rem;"></i>
+                </div>
+                <h6 class="mb-0">Comparaison des scores</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="chartCompare" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card glow-box">
+            <div class="card-header border-0 bg-transparent d-flex align-items-center gap-2">
+                <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(245,158,11,.05));display:flex;align-items:center;justify-content:center;">
+                    <i class="bi bi-code-slash" style="color:var(--warning);font-size:.85rem;"></i>
+                </div>
+                <h6 class="mb-0">Détails de l'analyse</h6>
+            </div>
+            <div class="card-body" id="details-panel">
+                <div class="empty-state" style="padding:2rem 1rem;">
+                    <div class="empty-state-icon" style="width:56px;height:56px;font-size:1.3rem;">
+                        <i class="bi bi-bar-chart"></i>
+                    </div>
+                    <p>Lancez les analyses ci-dessus pour voir les détails ici</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const scores = { comportement: null, sentiment: null, environnement: null };
+    let compareChart = null;
+
+    const colorMap = {
+        comportement: { main: 'var(--primary)', css: '#6366f1', rgba: 'rgba(99,102,241,', chipBg: 'rgba(99,102,241,.1)', chipText: '#6366f1' },
+        sentiment:    { main: 'var(--warning)', css: '#f59e0b', rgba: 'rgba(245,158,11,', chipBg: 'rgba(245,158,11,.1)', chipText: '#d97706' },
+        environnement:{ main: 'var(--accent)',  css: '#06b6d4', rgba: 'rgba(6,182,212,',  chipBg: 'rgba(6,182,212,.1)',  chipText: '#0891b2' }
+    };
+
+    async function analyser(type) {
+        const container = document.getElementById(`result-${type}`);
+        container.innerHTML = `<div class="text-center py-3"><div class="spinner-border spinner-border-sm" style="color:${colorMap[type].css};border-width:2px;"></div></div>`;
+
+        try {
+            const res = await fetch(`/api/ia/analyse/${type}/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                body: JSON.stringify({})
+            });
+            const data = await res.json();
+            const cm = colorMap[type];
+
+            if (type === 'comportement') {
+                scores.comportement = data.score_comportemental;
+                container.innerHTML = `
+                    <div class="result-box">
+                        <div class="score-header">
+                            <span class="label">Score</span>
+                            <span class="value" style="color:${cm.css};">${data.score_comportemental.toFixed(3)}</span>
+                        </div>
+                        <div class="score-bar">
+                            <div class="score-bar-fill" style="width:${data.score_comportemental*100}%;background:${cm.css};"></div>
+                        </div>
+                        <div style="font-size:.78rem;color:var(--text-muted);">
+                            <strong>${data.nb_evenements}</strong> événements · <strong style="color:var(--danger);">${data.evenements_critiques}</strong> critiques
+                        </div>
+                        <div class="mt-2">${data.types_frequents.map(t => `<span class="detail-chip" style="background:${cm.chipBg};color:${cm.chipText};">${t}</span>`).join('')}</div>
+                    </div>`;
+            } else if (type === 'sentiment') {
+                scores.sentiment = data.score_emotionnel;
+                container.innerHTML = `
+                    <div class="result-box">
+                        <div class="score-header">
+                            <span class="label">Score</span>
+                            <span class="value" style="color:${cm.css};">${data.score_emotionnel.toFixed(3)}</span>
+                        </div>
+                        <div class="score-bar">
+                            <div class="score-bar-fill" style="width:${data.score_emotionnel*100}%;background:${cm.css};"></div>
+                        </div>
+                        <div style="font-size:.78rem;">
+                            État : <span class="detail-chip" style="background:${cm.chipBg};color:${cm.chipText};">${data.etat_dominant}</span>
+                        </div>
+                        <div class="mt-2">${data.alertes.length > 0
+                            ? data.alertes.map(a => `<span class="detail-chip" style="background:rgba(239,68,68,.1);color:#dc2626;">${a}</span>`).join('')
+                            : '<span class="detail-chip" style="background:rgba(16,185,129,.1);color:#059669;"><i class="bi bi-check-circle me-1"></i>Aucune alerte</span>'
+                        }</div>
+                    </div>`;
+            } else if (type === 'environnement') {
+                scores.environnement = data.score_environnemental;
+                container.innerHTML = `
+                    <div class="result-box">
+                        <div class="score-header">
+                            <span class="label">Score</span>
+                            <span class="value" style="color:${cm.css};">${data.score_environnemental.toFixed(3)}</span>
+                        </div>
+                        <div class="score-bar">
+                            <div class="score-bar-fill" style="width:${data.score_environnemental*100}%;background:${cm.css};"></div>
+                        </div>
+                        <div class="mt-2">${data.conditions_defavorables.length > 0
+                            ? data.conditions_defavorables.map(c => `<span class="detail-chip" style="background:rgba(239,68,68,.1);color:#dc2626;">${c}</span>`).join('')
+                            : '<span class="detail-chip" style="background:rgba(16,185,129,.1);color:#059669;"><i class="bi bi-check-circle me-1"></i>Conditions favorables</span>'
+                        }</div>
+                    </div>`;
+            }
+
+            updateChart();
+            updateDetails(type, data);
+        } catch (err) {
+            container.innerHTML = `<div class="alert alert-danger mt-3" style="font-size:.82rem;"><i class="bi bi-x-circle me-2"></i>${err.message}</div>`;
+        }
+    }
+
+    function updateChart() {
+        const vals = [scores.comportement, scores.sentiment, scores.environnement];
+        if (compareChart) compareChart.destroy();
+        compareChart = new Chart(document.getElementById('chartCompare'), {
+            type: 'bar',
+            data: {
+                labels: ['Comportement', 'Sentiment', 'Environnement'],
+                datasets: [{
+                    label: 'Score',
+                    data: vals.map(v => v !== null ? v : 0),
+                    backgroundColor: [
+                        'rgba(99,102,241,0.75)',
+                        'rgba(245,158,11,0.75)',
+                        'rgba(6,182,212,0.75)'
+                    ],
+                    borderRadius: 10,
+                    borderSkipped: false,
+                    barPercentage: .45,
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { backgroundColor: '#1e293b', cornerRadius: 8, padding: 12 }
+                },
+                scales: {
+                    y: { min: 0, max: 1, grid: { color: '#f1f5f9' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    function updateDetails(type, data) {
+        const panel = document.getElementById('details-panel');
+        panel.innerHTML = `<pre style="background:#f8fafc;border:1.5px solid var(--border);border-radius:.75rem;padding:1rem;font-size:.78rem;max-height:300px;overflow:auto;margin:0;color:var(--text);">${JSON.stringify(data, null, 2)}</pre>`;
+    }
+
+    function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(';').shift();
+        return '';
+    }
+
+    updateChart();
+</script>
+{% endblock %}

@@ -6,6 +6,8 @@ from django.urls import path, include
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from config import views_templates as tv
+
 
 @api_view(['GET'])
 def api_root(request):
@@ -26,8 +28,19 @@ def api_root(request):
 
 
 urlpatterns = [
-    path('', api_root, name='api-root'),
+    # ── Interface de visualisation ──────────────────────────
+    path('', tv.dashboard, name='dashboard'),
+    path('simulation/', tv.simulation, name='simulation'),
+    path('conducteurs/', tv.conducteurs, name='conducteurs'),
+    path('analyse/', tv.analyse, name='analyse'),
+    path('historique/', tv.historique, name='historique'),
+    path('resultat/', tv.resultat, name='resultat'),
+
+    # ── Administration ──────────────────────────────────────
     path('admin/', admin.site.urls),
+
+    # ── API REST ────────────────────────────────────────────
+    path('api/', api_root, name='api-root'),
     path('api/conducteurs/', include('conducteurs.urls')),
     path('api/conduite/', include('dynamique_conduite.urls')),
     path('api/environnement/', include('environnement_routier.urls')),

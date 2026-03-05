@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — Système Routier IA{% endblock %}
+{% block page_title %}<i class="bi bi-speedometer2 me-2 text-gradient"></i>Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="card stat-card stat-primary glow-box">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="stat-label mb-0">Simulations</p>
+                        <h3 class="stat-value mt-1" id="stat-simulations">—</h3>
+                        <span class="text-muted" style="font-size:.72rem;">sessions analysées</span>
+                    </div>
+                    <div class="stat-icon icon-primary">
+                        <i class="bi bi-play-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card stat-card stat-success glow-box">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="stat-label mb-0">Conducteurs</p>
+                        <h3 class="stat-value mt-1" id="stat-conducteurs">—</h3>
+                        <span class="text-muted" style="font-size:.72rem;">profils distincts</span>
+                    </div>
+                    <div class="stat-icon icon-success">
+                        <i class="bi bi-people"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card stat-card stat-warning glow-box">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="stat-label mb-0">Score moyen</p>
+                        <h3 class="stat-value mt-1" id="stat-score">—</h3>
+                        <span class="text-muted" style="font-size:.72rem;">indice de risque</span>
+                    </div>
+                    <div class="stat-icon icon-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card stat-card stat-danger glow-box">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="stat-label mb-0">Alertes</p>
+                        <h3 class="stat-value mt-1" id="stat-alertes">—</h3>
+                        <span class="text-muted" style="font-size:.72rem;">élevé / critique</span>
+                    </div>
+                    <div class="stat-icon icon-danger">
+                        <i class="bi bi-bell"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        <div class="card glow-box">
+            <div class="card-header border-0 bg-transparent d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-bar-chart-fill text-gradient me-2"></i>Répartition des niveaux de risque</h6>
+                <span class="badge bg-light text-muted" id="chart-total">0 sessions</span>
+            </div>
+            <div class="card-body pt-0">
+                <canvas id="chartRisque" height="90"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card glow-box h-100">
+            <div class="card-header border-0 bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-diagram-3 text-gradient me-2"></i>Scores par catégorie</h6>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <canvas id="chartRadar" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Simulations -->
+<div class="card glow-box">
+    <div class="card-header border-0 bg-transparent d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-clock-fill text-gradient me-2"></i>Dernières simulations</h6>
+        <a href="{% url 'simulation' %}" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Nouvelle simulation
+        </a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="table-simulations">
+                <thead>
+                    <tr>
+                        <th>Conducteur</th>
+                        <th>Score global</th>
+                        <th>Niveau</th>
+                        <th>Comportement</th>
+                        <th>Émotion</th>
+                        <th>Environnement</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">
+                                    <i class="bi bi-inbox"></i>
+                                </div>
+                                <p>Aucune simulation encore.<br><a href="{% url 'simulation' %}" class="fw-semibold">Lancer votre première simulation</a></p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const simulations = JSON.parse(localStorage.getItem('simulations') || '[]');
+
+    if (simulations.length > 0) {
+        document.getElementById('stat-simulations').textContent = simulations.length;
+        const conducteurs = new Set(simulations.map(s => s.conducteur_id));
+        document.getElementById('stat-conducteurs').textContent = conducteurs.size;
+        const avgScore = simulations.reduce((a, s) => a + s.score.score_global, 0) / simulations.length;
+        document.getElementById('stat-score').textContent = avgScore.toFixed(2);
+        const alertes = simulations.filter(s => s.score.niveau === 'critique' || s.score.niveau === 'eleve').length;
+        document.getElementById('stat-alertes').textContent = alertes;
+        document.getElementById('chart-total').textContent = simulations.length + ' sessions';
+
+        // Table
+        const tbody = document.querySelector('#table-simulations tbody');
+        tbody.innerHTML = '';
+        simulations.slice(-10).reverse().forEach(sim => {
+            const badgeClass = {
+                'faible': 'badge-risque-faible',
+                'modere': 'badge-risque-modere',
+                'eleve': 'badge-risque-eleve',
+                'critique': 'badge-risque-critique'
+            }[sim.score.niveau] || 'bg-secondary';
+
+            tbody.innerHTML += `
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,rgba(99,102,241,.15),rgba(6,182,212,.1));display:flex;align-items:center;justify-content:center;">
+                                <i class="bi bi-person-fill" style="color:var(--primary);font-size:.85rem;"></i>
+                            </div>
+                            <code class="small" style="font-size:.78rem;">${sim.conducteur_id.substring(0,8)}…</code>
+                        </div>
+                    </td>
+                    <td><strong style="font-size:1rem;">${sim.score.score_global.toFixed(3)}</strong></td>
+                    <td><span class="badge ${badgeClass} px-2 py-1">${sim.score.niveau}</span></td>
+                    <td>${sim.score.score_comportemental.toFixed(2)}</td>
+                    <td>${sim.score.score_emotionnel.toFixed(2)}</td>
+                    <td>${sim.score.score_environnemental.toFixed(2)}</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary" onclick='showDetail(${JSON.stringify(sim)})'>
+                            <i class="bi bi-eye me-1"></i>Détail
+                        </button>
+                    </td>
+                </tr>`;
+        });
+
+        // Chart Risque (bar)
+        const niveaux = { faible: 0, modere: 0, eleve: 0, critique: 0 };
+        simulations.forEach(s => { if (niveaux[s.score.niveau] !== undefined) niveaux[s.score.niveau]++; });
+
+        new Chart(document.getElementById('chartRisque'), {
+            type: 'bar',
+            data: {
+                labels: ['Faible', 'Modéré', 'Élevé', 'Critique'],
+                datasets: [{
+                    label: 'Nombre de sessions',
+                    data: [niveaux.faible, niveaux.modere, niveaux.eleve, niveaux.critique],
+                    backgroundColor: [
+                        'rgba(16,185,129,0.8)',
+                        'rgba(245,158,11,0.8)',
+                        'rgba(249,115,22,0.8)',
+                        'rgba(239,68,68,0.8)'
+                    ],
+                    borderRadius: 10,
+                    borderSkipped: false,
+                    barPercentage: .5,
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        titleFont: { family: 'Inter', weight: '600' },
+                        bodyFont: { family: 'Inter' },
+                        cornerRadius: 8,
+                        padding: 12,
+                    }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // Radar moyennes
+        const avgComp = simulations.reduce((a, s) => a + s.score.score_comportemental, 0) / simulations.length;
+        const avgEmo = simulations.reduce((a, s) => a + s.score.score_emotionnel, 0) / simulations.length;
+        const avgEnv = simulations.reduce((a, s) => a + s.score.score_environnemental, 0) / simulations.length;
+        const avgProf = simulations.reduce((a, s) => a + (s.score.facteur_profil || 0), 0) / simulations.length;
+
+        new Chart(document.getElementById('chartRadar'), {
+            type: 'radar',
+            data: {
+                labels: ['Comportement', 'Émotion', 'Environnement', 'Profil'],
+                datasets: [{
+                    label: 'Score moyen',
+                    data: [avgComp, avgEmo, avgEnv, avgProf],
+                    backgroundColor: 'rgba(99,102,241,0.15)',
+                    borderColor: 'rgba(99,102,241,0.8)',
+                    pointBackgroundColor: '#6366f1',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    borderWidth: 2,
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    r: {
+                        min: 0, max: 1,
+                        ticks: { display: false },
+                        grid: { color: 'rgba(0,0,0,.06)' },
+                        pointLabels: { font: { family: 'Inter', size: 12, weight: '600' }, color: '#64748b' },
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { backgroundColor: '#1e293b', cornerRadius: 8, padding: 12 }
+                }
+            }
+        });
+    } else {
+        document.getElementById('stat-simulations').textContent = '0';
+        document.getElementById('stat-conducteurs').textContent = '0';
+        document.getElementById('stat-score').textContent = '—';
+        document.getElementById('stat-alertes').textContent = '0';
+
+        new Chart(document.getElementById('chartRisque'), {
+            type: 'bar',
+            data: { labels: ['Faible','Modéré','Élevé','Critique'], datasets: [{ data: [0,0,0,0], backgroundColor: ['rgba(16,185,129,.3)','rgba(245,158,11,.3)','rgba(249,115,22,.3)','rgba(239,68,68,.3)'], borderRadius: 10, barPercentage: .5, }] },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } }
+        });
+        new Chart(document.getElementById('chartRadar'), {
+            type: 'radar',
+            data: { labels: ['Comportement','Émotion','Environnement','Profil'], datasets: [{ data: [0,0,0,0], backgroundColor: 'rgba(99,102,241,.1)', borderColor: 'rgba(99,102,241,.3)', borderWidth: 2 }] },
+            options: { responsive: true, scales: { r: { min: 0, max: 1, ticks: { display: false }, grid: { color: 'rgba(0,0,0,.06)' } } }, plugins: { legend: { display: false } } }
+        });
+    }
+
+    function showDetail(sim) {
+        window.location.href = "{% url 'resultat' %}?data=" + encodeURIComponent(JSON.stringify(sim));
+    }
+</script>
+{% endblock %}

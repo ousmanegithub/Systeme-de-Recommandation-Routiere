@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+
+{% block title %}Résultat — Système Routier IA{% endblock %}
+{% block page_title %}<i class="bi bi-clipboard-data me-2 text-gradient"></i>Résultat de simulation{% endblock %}
+
+{% block extra_css %}
+<style>
+    .session-info-bar {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: var(--card-radius);
+        padding: 1.25rem 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .session-info-item .label {
+        font-size: .68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        color: var(--text-muted);
+    }
+    .session-info-item code {
+        font-size: .82rem;
+        color: var(--primary);
+        font-weight: 600;
+    }
+    .session-info-item .score-big {
+        font-size: 1.65rem;
+        font-weight: 800;
+        color: var(--text);
+        line-height: 1;
+    }
+    .detail-card {
+        border: 1.5px solid var(--border);
+        border-radius: var(--card-radius);
+        overflow: hidden;
+        transition: all .3s;
+    }
+    .detail-card:hover {
+        border-color: var(--primary-light);
+        box-shadow: 0 6px 24px rgba(99,102,241,.08);
+    }
+    .detail-card .card-accent { height: 4px; }
+    .detail-card .card-inner { padding: 1.25rem; }
+    .detail-card .big-score {
+        font-size: 1.75rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+    .detail-card .score-bar {
+        height: 8px;
+        border-radius: 50px;
+        background: #f1f5f9;
+        overflow: hidden;
+        margin: .75rem 0;
+    }
+    .detail-card .score-bar-fill {
+        height: 100%;
+        border-radius: 50px;
+        transition: width .8s cubic-bezier(.4,0,.2,1);
+    }
+    .detail-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        padding: .25rem .6rem;
+        border-radius: .4rem;
+        font-size: .72rem;
+        font-weight: 600;
+        margin: .15rem;
+    }
+    .rec-item {
+        border-radius: .75rem;
+        padding: .85rem 1rem;
+        margin-bottom: .5rem;
+        display: flex;
+        align-items: flex-start;
+        gap: .65rem;
+        font-size: .85rem;
+        font-weight: 500;
+        transition: all .25s;
+    }
+    .rec-item:hover { transform: translateX(4px); }
+    .rec-item.urgent {
+        background: linear-gradient(135deg, rgba(239,68,68,.08), rgba(239,68,68,.03));
+        border-left: 3px solid var(--danger);
+        color: #dc2626;
+    }
+    .rec-item.normal {
+        background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(6,182,212,.04));
+        border-left: 3px solid var(--primary);
+        color: var(--primary-dark);
+    }
+    .action-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        padding: .3rem .7rem;
+        border-radius: .5rem;
+        font-size: .75rem;
+        font-weight: 600;
+        background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(6,182,212,.05));
+        color: var(--primary);
+        margin: .15rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="result-content">
+    <div class="empty-state" style="padding:4rem 1rem;">
+        <div class="empty-state-icon" style="width:64px;height:64px;">
+            <div class="spinner-border text-primary" role="status" style="width:1.5rem;height:1.5rem;border-width:2px;"></div>
+        </div>
+        <p>Chargement des résultats…</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('data');
+
+    if (raw) {
+        try {
+            const data = JSON.parse(decodeURIComponent(raw));
+            renderResult(data);
+        } catch (e) {
+            document.getElementById('result-content').innerHTML =
+                '<div class="alert alert-danger"><i class="bi bi-x-circle me-2"></i>Impossible de lire les données.</div>';
+        }
+    } else {
+        document.getElementById('result-content').innerHTML = `
+            <div class="empty-state" style="padding:4rem 1rem;">
+                <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+                <p>Aucune donnée.<br><a href="{% url 'simulation' %}" class="fw-semibold">Lancer une simulation</a></p>
+            </div>`;
+    }
+
+    function renderResult(data) {
+        const s = data.score;
+        const r = data.recommandation;
+        const badgeMap = {
+            faible:   ['Faible',   'badge-risque-faible'],
+            modere:   ['Modéré',   'badge-risque-modere'],
+            eleve:    ['Élevé',    'badge-risque-eleve'],
+            critique: ['CRITIQUE', 'badge-risque-critique'],
+        };
+        const [nLabel, nClass] = badgeMap[s.niveau] || ['?', 'bg-secondary'];
+
+        document.getElementById('result-content').innerHTML = `
+        <div class="row g-4">
+            <!-- Info session -->
+            <div class="col-12">
+                <div class="session-info-bar">
+                    <div class="session-info-item">
+                        <div class="label">Conducteur</div>
+                        <code>${data.conducteur_id}</code>
+                    </div>
+                    <div class="session-info-item">
+                        <div class="label">Session</div>
+                        <code>${data.session_id}</code>
+                    </div>
+                    <div class="session-info-item">
+                        <div class="label">Score global</div>
+                        <div class="score-big">${s.score_global.toFixed(4)}</div>
+                    </div>
+                    <div class="session-info-item">
+                        <span class="badge ${nClass} fs-5 px-3 py-2">${nLabel}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Graphiques -->
+            <div class="col-md-6">
+                <div class="card glow-box h-100">
+                    <div class="card-header border-0 bg-transparent d-flex align-items-center gap-2">
+                        <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,rgba(99,102,241,.15),rgba(99,102,241,.05));display:flex;align-items:center;justify-content:center;">
+                            <i class="bi bi-bar-chart-fill" style="color:var(--primary);font-size:.85rem;"></i>
+                        </div>
+                        <h6 class="mb-0">Décomposition du risque</h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="chartDecomp" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card glow-box h-100">
+                    <div class="card-header border-0 bg-transparent d-flex align-items-center gap-2">
+                        <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,rgba(6,182,212,.15),rgba(6,182,212,.05));display:flex;align-items:center;justify-content:center;">
+                            <i class="bi bi-diagram-3-fill" style="color:var(--accent);font-size:.85rem;"></i>
+                        </div>
+                        <h6 class="mb-0">Radar des facteurs</h6>
+                    </div>
+                    <div class="card-body d-flex align-items-center justify-content-center">
+                        <canvas id="chartRadarDetail" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Détails comportement -->
+            <div class="col-md-4">
+                <div class="detail-card h-100">
+                    <div class="card-accent" style="background:linear-gradient(90deg,var(--primary),var(--primary-light));"></div>
+                    <div class="card-inner">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,rgba(99,102,241,.15),rgba(99,102,241,.05));display:flex;align-items:center;justify-content:center;">
+                                <i class="bi bi-car-front-fill" style="color:var(--primary);"></i>
+                            </div>
+                            <h6 class="mb-0 fw-bold">Comportement</h6>
+                        </div>
+                        <div class="big-score" style="color:var(--primary);">${s.score_comportemental.toFixed(3)}</div>
+                        <div class="score-bar">
+                            <div class="score-bar-fill" style="width:${s.score_comportemental*100}%;background:var(--primary);"></div>
+                        </div>
+                        <div style="font-size:.8rem;">
+                            <p class="mb-1"><strong>${s.details_comportement.nb_evenements}</strong> événements analysés</p>
+                            <p class="mb-1" style="color:var(--danger);"><strong>${s.details_comportement.evenements_critiques}</strong> événements critiques</p>
+                            <p class="mb-1">Intensité moy. : <strong>${s.details_comportement.intensite_moyenne.toFixed(2)}</strong></p>
+                            <div class="mt-2">${s.details_comportement.types_frequents.map(t => '<span class="detail-chip" style="background:rgba(99,102,241,.1);color:#6366f1;">'+t+'</span>').join('')}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Détails émotion -->
+            <div class="col-md-4">
+                <div class="detail-card h-100">
+                    <div class="card-accent" style="background:linear-gradient(90deg,var(--warning),#fbbf24);"></div>
+                    <div class="card-inner">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(245,158,11,.05));display:flex;align-items:center;justify-content:center;">
+                                <i class="bi bi-emoji-neutral-fill" style="color:var(--warning);"></i>
+                            </div>
+                            <h6 class="mb-0 fw-bold">Émotion</h6>
+                        </div>
+                        <div class="big-score" style="color:var(--warning);">${s.score_emotionnel.toFixed(3)}</div>
+                        <div class="score-bar">
+                            <div class="score-bar-fill" style="width:${s.score_emotionnel*100}%;background:var(--warning);"></div>
+                        </div>
+                        <div style="font-size:.8rem;">
+                            <p class="mb-1">État : <span class="detail-chip" style="background:rgba(245,158,11,.1);color:#d97706;">${s.details_emotion.etat_dominant}</span></p>
+                            <div class="mt-2">${s.details_emotion.alertes.length > 0
+                                ? s.details_emotion.alertes.map(a => '<span class="detail-chip" style="background:rgba(239,68,68,.1);color:#dc2626;">'+a+'</span>').join('')
+                                : '<span class="detail-chip" style="background:rgba(16,185,129,.1);color:#059669;"><i class="bi bi-check-circle me-1"></i>Aucune alerte</span>'}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Détails environnement -->
+            <div class="col-md-4">
+                <div class="detail-card h-100">
+                    <div class="card-accent" style="background:linear-gradient(90deg,var(--accent),var(--accent-light));"></div>
+                    <div class="card-inner">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,rgba(6,182,212,.15),rgba(6,182,212,.05));display:flex;align-items:center;justify-content:center;">
+                                <i class="bi bi-cloud-rain-fill" style="color:var(--accent);"></i>
+                            </div>
+                            <h6 class="mb-0 fw-bold">Environnement</h6>
+                        </div>
+                        <div class="big-score" style="color:var(--accent);">${s.score_environnemental.toFixed(3)}</div>
+                        <div class="score-bar">
+                            <div class="score-bar-fill" style="width:${s.score_environnemental*100}%;background:var(--accent);"></div>
+                        </div>
+                        <div style="font-size:.8rem;">
+                            <div class="mt-2">${s.details_environnement.conditions_defavorables.length > 0
+                                ? s.details_environnement.conditions_defavorables.map(c => '<span class="detail-chip" style="background:rgba(239,68,68,.1);color:#dc2626;">'+c+'</span>').join('')
+                                : '<span class="detail-chip" style="background:rgba(16,185,129,.1);color:#059669;"><i class="bi bi-check-circle me-1"></i>Conditions favorables</span>'}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recommandations -->
+            <div class="col-12">
+                <div class="card glow-box">
+                    <div class="card-header border-0 bg-transparent d-flex align-items-center gap-2">
+                        <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(16,185,129,.05));display:flex;align-items:center;justify-content:center;">
+                            <i class="bi bi-shield-check" style="color:var(--success);"></i>
+                        </div>
+                        <h6 class="mb-0">Recommandations préventives</h6>
+                        <span class="badge bg-light text-muted ms-auto">${r.messages.length} messages</span>
+                    </div>
+                    <div class="card-body pt-0">
+                        ${r.messages.map(m => {
+                            const urgent = m.includes('🚨') || m.includes('⚠️');
+                            return `<div class="rec-item ${urgent ? 'urgent' : 'normal'}">
+                                <i class="bi ${urgent ? 'bi-exclamation-octagon-fill' : 'bi-info-circle-fill'} mt-1 flex-shrink-0"></i>
+                                <div>${m}</div>
+                            </div>`;
+                        }).join('')}
+                        ${r.actions.length > 0 ? `
+                        <div class="mt-3 pt-3" style="border-top:1px solid var(--border);">
+                            <span class="section-label">Actions recommandées</span>
+                            <div class="mt-2">${r.actions.map(a => '<span class="action-chip"><i class="bi bi-check2-circle me-1"></i>'+a+'</span>').join('')}</div>
+                        </div>` : ''}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Retour -->
+            <div class="col-12 text-center">
+                <a href="{% url 'simulation' %}" class="btn btn-primary me-2">
+                    <i class="bi bi-play-fill me-1"></i>Nouvelle simulation
+                </a>
+                <a href="{% url 'historique' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-clock-history me-1"></i>Historique
+                </a>
+            </div>
+        </div>`;
+
+        // Charts
+        new Chart(document.getElementById('chartDecomp'), {
+            type: 'bar',
+            data: {
+                labels: ['Comportement', 'Émotion', 'Environnement', 'Profil'],
+                datasets: [{
+                    data: [s.score_comportemental, s.score_emotionnel, s.score_environnemental, s.facteur_profil],
+                    backgroundColor: [
+                        'rgba(99,102,241,0.75)',
+                        'rgba(245,158,11,0.75)',
+                        'rgba(6,182,212,0.75)',
+                        'rgba(168,85,247,0.75)'
+                    ],
+                    borderRadius: 10,
+                    borderSkipped: false,
+                    barPercentage: .45,
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { backgroundColor: '#1e293b', cornerRadius: 8, padding: 12 }
+                },
+                scales: {
+                    y: { min: 0, max: 1, grid: { color: '#f1f5f9' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('chartRadarDetail'), {
+            type: 'radar',
+            data: {
+                labels: ['Comportement', 'Émotion', 'Environnement', 'Profil'],
+                datasets: [{
+                    label: 'Scores',
+                    data: [s.score_comportemental, s.score_emotionnel, s.score_environnemental, s.facteur_profil],
+                    backgroundColor: 'rgba(99,102,241,0.15)',
+                    borderColor: 'rgba(99,102,241,0.8)',
+                    pointBackgroundColor: '#6366f1',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    borderWidth: 2,
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    r: {
+                        min: 0, max: 1,
+                        ticks: { display: false },
+                        grid: { color: 'rgba(0,0,0,.06)' },
+                        pointLabels: { font: { family: 'Inter', size: 12, weight: '600' }, color: '#64748b' },
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { backgroundColor: '#1e293b', cornerRadius: 8, padding: 12 }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}
